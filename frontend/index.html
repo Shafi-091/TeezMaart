@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T SMART — T-Shirt Shop Billing & Inventory</title>
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible Dark Navy Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Main Navigation">
+      <div class="sidebar-header">
+        <a href="#/dashboard" class="brand-link" title="T SMART Home">
+          <span class="brand-mark">
+            <i data-lucide="shirt"></i>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">T SMART</span>
+            <span class="brand-sub" id="sidebar-shop-name">T-Shirt Shop POS</span>
+          </span>
+        </a>
+        <button
+          id="sidebar-collapse-btn"
+          class="sidebar-toggle-btn"
+          type="button"
+          title="Collapse sidebar"
+          aria-label="Toggle sidebar"
+          aria-expanded="true"
+        >
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <!-- Navigation links rendered by Layout.js -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-plan-badge">
+          <i data-lucide="sparkles"></i>
+          <span class="sidebar-plan-text">Simple Shop Edition</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="app-main">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            id="mobile-menu-btn"
+            class="icon-btn mobile-only"
+            type="button"
+            aria-label="Open navigation menu"
+          >
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="page-heading-group">
+            <h1 id="topbar-page-title" class="topbar-title">Dashboard</h1>
+            <span id="topbar-page-subtitle" class="topbar-subtitle">Overview of today's shop activity</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="shop-pill" title="Active Shop">
+            <i data-lucide="store"></i>
+            <span id="topbar-shop-name">My Shop</span>
+          </div>
+
+          <a href="#/billing" class="btn btn-primary btn-sm topbar-pos-cta">
+            <i data-lucide="plus"></i>
+            <span>New Bill</span>
+          </a>
+
+          <!-- Notifications Dropdown -->
+          <div class="dropdown-wrap" id="notifications-wrap">
+            <button
+              id="notifications-btn"
+              class="icon-btn"
+              type="button"
+              aria-label="Notifications"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              <i data-lucide="bell"></i>
+              <span id="notifications-badge" class="badge-dot" hidden>3</span>
+            </button>
+            <div id="notifications-menu" class="dropdown-panel notifications-panel" hidden>
+              <!-- Populated by Layout.js -->
+            </div>
+          </div>
+
+          <!-- User Profile Dropdown -->
+          <div class="dropdown-wrap" id="profile-wrap">
+            <button
+              id="profile-btn"
+              class="profile-trigger"
+              type="button"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              <span class="avatar" id="topbar-user-avatar">TS</span>
+              <span class="profile-meta">
+                <span class="profile-name" id="topbar-user-name">Shop User</span>
+                <span class="profile-role" id="topbar-user-role">Staff</span>
+              </span>
+              <i data-lucide="chevron-down" class="profile-chevron"></i>
+            </button>
+            <div id="profile-menu" class="dropdown-panel profile-panel" hidden>
+              <!-- Populated by Layout.js -->
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Active Page View -->
+      <main id="page-content" class="page-content" tabindex="-1">
+        <!-- Active page content rendered here -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Modal Mount -->
+  <div id="modal-root"></div>
+
+  <!-- Toast Notification Mount -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- Local Lucide Icons -->
+  <script src="vendor/lucide.min.js"></script>
+
+  <!-- Deployment Config, Data Store & API Client -->
+  <script src="src/config.js"></script>
+  <script src="src/data/mockData.js"></script>
+  <script src="src/services/apiClient.js"></script>
+  <script src="src/services/authService.js"></script>
+  <script src="src/services/shopApi.js"></script>
+
+  <!-- Reusable Components -->
+  <script src="src/components/icons.js"></script>
+  <script src="src/components/FormControls.js"></script>
+  <script src="src/components/SearchFilterBar.js"></script>
+  <script src="src/components/DataTable.js"></script>
+  <script src="src/components/InvoicePrint.js"></script>
+  <script src="src/components/Layout.js"></script>
+
+  <!-- Pages -->
+  <script src="src/pages/AuthPages.js"></script>
+  <script src="src/pages/DashboardPage.js"></script>
+  <script src="src/pages/BillingPosPage.js"></script>
+  <script src="src/pages/SalesHistoryPage.js"></script>
+  <script src="src/pages/ProductsPage.js"></script>
+  <script src="src/pages/StockManagementPage.js"></script>
+  <script src="src/pages/CustomersPage.js"></script>
+  <script src="src/pages/ExpensesPage.js"></script>
+  <script src="src/pages/ReportsPage.js"></script>
+  <script src="src/pages/SettingsPage.js"></script>
+
+  <!-- Application Bootstrap & Router -->
+  <script src="src/app.js"></script>
+</body>
+</html>
