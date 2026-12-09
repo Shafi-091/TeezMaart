@@ -18,7 +18,8 @@ const saleItemSchema = new mongoose.Schema(
     variant_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'ProductVariant',
-      required: true
+      required: false,
+      default: null
     },
     product_name: {
       type: String,

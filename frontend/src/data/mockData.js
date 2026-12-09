@@ -49,6 +49,7 @@
     posCart: [],
     heldBills: [],
     posClientBillKey: '',
+    posManualPrice: '',
     posDiscount: 0,
     posPayment: 'UPI',
     posCustomerId: ''

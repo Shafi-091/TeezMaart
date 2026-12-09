@@ -64,6 +64,25 @@ const createPosSale = asyncHandler(async (req, res) => {
       throw new ApiError(400, 'Item quantity must be positive.');
     }
 
+    if (!item.variant_id) {
+      const unitPrice = round2(item.unit_price);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        throw new ApiError(400, 'Product price must be greater than zero.');
+      }
+      const lineTotal = round2(unitPrice * qty);
+      grossItems = round2(grossItems + lineTotal);
+
+      resolvedItems.push({
+        variant: null,
+        productName: String(item.product_name || 'Custom Item').trim() || 'Custom Item',
+        variantLabel: String(item.variant_label || 'Manual Price').trim() || 'Manual Price',
+        unitPrice,
+        qty,
+        lineTotal
+      });
+      continue;
+    }
+
     const variant = await ProductVariant.findOne({ _id: item.variant_id, shop_id: shopId });
     if (!variant) {
       throw new ApiError(404, 'Product variant not found or archived.');
@@ -81,12 +100,18 @@ const createPosSale = asyncHandler(async (req, res) => {
       );
     }
 
-    const lineTotal = round2(variant.selling_price * qty);
+    const overridePrice = item.unit_price !== undefined ? round2(item.unit_price) : null;
+    const unitPrice = overridePrice !== null && Number.isFinite(overridePrice) && overridePrice >= 0
+      ? overridePrice
+      : variant.selling_price;
+    const lineTotal = round2(unitPrice * qty);
     grossItems = round2(grossItems + lineTotal);
 
     resolvedItems.push({
       variant,
       productName: product.name,
+      variantLabel: `${variant.color} · ${variant.size}`,
+      unitPrice,
       qty,
       lineTotal
     });
@@ -136,27 +161,29 @@ const createPosSale = asyncHandler(async (req, res) => {
     await SaleItem.create({
       shop_id: shopId,
       sale_id: sale._id,
-      variant_id: entry.variant._id,
+      variant_id: entry.variant ? entry.variant._id : null,
       product_name: entry.productName,
-      variant_label: `${entry.variant.color} · ${entry.variant.size}`,
+      variant_label: entry.variantLabel,
       quantity: entry.qty,
-      unit_price: entry.variant.selling_price,
+      unit_price: entry.unitPrice,
       line_total: entry.lineTotal
     });
 
-    await ProductVariant.updateOne(
-      { _id: entry.variant._id, shop_id: shopId },
-      { $inc: { stock_qty: -entry.qty } }
-    );
+    if (entry.variant) {
+      await ProductVariant.updateOne(
+        { _id: entry.variant._id, shop_id: shopId },
+        { $inc: { stock_qty: -entry.qty } }
+      );
 
-    await StockMovement.create({
-      shop_id: shopId,
-      variant_id: entry.variant._id,
-      performed_by: userId,
-      movement_type: 'Sale',
-      quantity_delta: -entry.qty,
-      reason: `POS Bill ${invoiceNo}`
-    });
+      await StockMovement.create({
+        shop_id: shopId,
+        variant_id: entry.variant._id,
+        performed_by: userId,
+        movement_type: 'Sale',
+        quantity_delta: -entry.qty,
+        reason: `POS Bill ${invoiceNo}`
+      });
+    }
   }
 
   return res.status(201).json({
@@ -193,19 +220,21 @@ const processSaleReturn = asyncHandler(async (req, res) => {
         item.returned_qty = item.quantity;
         await item.save();
 
-        await ProductVariant.updateOne(
-          { _id: item.variant_id, shop_id: shopId },
-          { $inc: { stock_qty: remaining } }
-        );
+        if (item.variant_id) {
+          await ProductVariant.updateOne(
+            { _id: item.variant_id, shop_id: shopId },
+            { $inc: { stock_qty: remaining } }
+          );
 
-        await StockMovement.create({
-          shop_id: shopId,
-          variant_id: item.variant_id,
-          performed_by: userId,
-          movement_type: 'Return',
-          quantity_delta: remaining,
-          reason: `${reason || 'Sales return'} (${sale.invoice_number})`
-        });
+          await StockMovement.create({
+            shop_id: shopId,
+            variant_id: item.variant_id,
+            performed_by: userId,
+            movement_type: 'Return',
+            quantity_delta: remaining,
+            reason: `${reason || 'Sales return'} (${sale.invoice_number})`
+          });
+        }
       }
     }
   } else {
@@ -231,19 +260,21 @@ const processSaleReturn = asyncHandler(async (req, res) => {
       item.returned_qty += retQty;
       await item.save();
 
-      await ProductVariant.updateOne(
-        { _id: item.variant_id, shop_id: shopId },
-        { $inc: { stock_qty: retQty } }
-      );
+      if (item.variant_id) {
+        await ProductVariant.updateOne(
+          { _id: item.variant_id, shop_id: shopId },
+          { $inc: { stock_qty: retQty } }
+        );
 
-      await StockMovement.create({
-        shop_id: shopId,
-        variant_id: item.variant_id,
-        performed_by: userId,
-        movement_type: 'Return',
-        quantity_delta: retQty,
-        reason: `${reason || 'Item return'} (${sale.invoice_number})`
-      });
+        await StockMovement.create({
+          shop_id: shopId,
+          variant_id: item.variant_id,
+          performed_by: userId,
+          movement_type: 'Return',
+          quantity_delta: retQty,
+          reason: `${reason || 'Item return'} (${sale.invoice_number})`
+        });
+      }
     }
   }
 
@@ -280,6 +311,7 @@ const cancelSale = asyncHandler(async (req, res) => {
 
   const saleItems = await SaleItem.find({ sale_id: sale._id, shop_id: shopId });
   for (const item of saleItems) {
+    if (!item.variant_id) continue;
     await ProductVariant.updateOne(
       { _id: item.variant_id, shop_id: shopId },
       { $inc: { stock_qty: item.quantity } }

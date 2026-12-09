@@ -226,17 +226,20 @@
           if (!target) return;
           const activeVariantIds = new Set((TSmart.store.products || []).map((v) => v.id));
           const validItems = (target.items || []).filter((it) => activeVariantIds.has(it.productId));
-          if (validItems.length === 0) {
+          const heldManualPrice = Number(target.manualPrice) || 0;
+          if (validItems.length === 0 && heldManualPrice <= 0) {
             TSmart.utils.showToast('Held bill items are no longer active in catalog.');
             return;
           }
           TSmart.store.posCart = validItems;
+          TSmart.store.posManualPrice = heldManualPrice > 0 ? String(heldManualPrice) : '';
           TSmart.store.posCustomerId = target.customerId || TSmart.store.posCustomerId;
           TSmart.store.posDiscount = Number(target.discount) || 0;
           TSmart.store.posPayment = target.payment || 'UPI';
           TSmart.store.posClientBillKey = generateBillKey();
           saveHeldBills(held.filter((h) => h.id !== target.id));
           modal.close();
+          container.querySelector('#pos-manual-price-input').value = TSmart.store.posManualPrice;
           container.querySelector('#pos-discount-input').value = String(TSmart.store.posDiscount);
           drawCustomerOptions();
           drawPaymentPills();
@@ -317,13 +320,18 @@
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;">
               <div class="form-field">
+                <label class="form-label" for="pos-manual-price-input">Product Price (${TSmart.utils.escapeHtml(TSmart.store.shop.currency || '₹')})</label>
+                <input id="pos-manual-price-input" type="number" min="0" step="0.01" placeholder="0" class="form-control" value="${TSmart.utils.escapeHtml(TSmart.store.posManualPrice ?? '')}" />
+              </div>
+              <div class="form-field">
                 <label class="form-label" for="pos-discount-input">Discount (%)</label>
-                <input id="pos-discount-input" type="number" min="0" max="100" class="form-control" value="${TSmart.store.posDiscount}" />
+                <input id="pos-discount-input" type="number" min="0" max="100" step="0.01" class="form-control" value="${TSmart.store.posDiscount}" />
               </div>
-              <div>
-                <div class="form-label" style="margin-bottom:6px;">Payment</div>
-                <div class="payment-pills" id="pos-payment-pills"></div>
-              </div>
+            </div>
+
+            <div>
+              <div class="form-label" style="margin-bottom:6px;">Payment</div>
+              <div class="payment-pills" id="pos-payment-pills"></div>
             </div>
 
             <div id="pos-summary" class="summary-rows"></div>
@@ -473,17 +481,21 @@
       const cart = TSmart.store.posCart;
 
       if (cart.length === 0) {
-        itemsWrap.innerHTML = `<div style="padding:18px 8px;text-align:center;color:var(--text-muted);font-size:13px;">Cart is empty. Select a T-shirt or scan barcode to start billing.</div>`;
+        itemsWrap.innerHTML = `<div style="padding:18px 8px;text-align:center;color:var(--text-muted);font-size:13px;">Cart is empty. Select a T-shirt, scan barcode, or enter Product Price below.</div>`;
       } else {
         itemsWrap.innerHTML = cart
           .map((line) => {
             const p = TSmart.store.products.find((x) => x.id === line.productId);
             if (!p) return '';
+            const unitPrice = line.customPrice !== undefined ? Number(line.customPrice) : Number(p.sellingPrice);
             return `
               <div class="cart-line">
                 <div style="min-width:0;flex:1;">
                   <div style="font-weight:600;font-size:13px;">${escapeHtml(p.name)}</div>
-                  <div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(p.color)} · Size ${escapeHtml(p.size)} · ${formatMoney(p.sellingPrice)}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span>${escapeHtml(p.color)} · Size ${escapeHtml(p.size)}</span>
+                    <input type="number" min="0" step="0.01" value="${unitPrice}" data-price-input="${escapeHtml(p.id)}" title="Edit unit price" style="width:68px;padding:2px 5px;border:1px solid var(--border);border-radius:5px;font-size:11.5px;font-weight:600;" />
+                  </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <div class="qty-stepper">
@@ -491,7 +503,7 @@
                     <input type="number" min="1" value="${line.qty}" data-qty-input="${escapeHtml(p.id)}" style="width:36px;text-align:center;border:none;font-size:12.5px;font-weight:600;" />
                     <button type="button" data-qty-delta="1" data-pid="${escapeHtml(p.id)}">+</button>
                   </div>
-                  <span class="tabular-nums" style="font-weight:600;min-width:54px;text-align:right;">${formatMoney(p.sellingPrice * line.qty)}</span>
+                  <span class="tabular-nums" style="font-weight:600;min-width:54px;text-align:right;">${formatMoney(unitPrice * line.qty)}</span>
                   <button type="button" class="btn btn-ghost btn-sm" style="padding:4px;" data-remove-pid="${escapeHtml(p.id)}" title="Remove item">
                     <i data-lucide="x" style="width:14px;height:14px;color:var(--danger);"></i>
                   </button>
@@ -540,6 +552,17 @@
         });
       });
 
+      itemsWrap.querySelectorAll('[data-price-input]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const pid = inp.dataset.priceInput;
+          const idx = TSmart.store.posCart.findIndex((i) => i.productId === pid);
+          if (idx === -1) return;
+          const val = Math.max(0, Number(inp.value) || 0);
+          TSmart.store.posCart[idx].customPrice = val;
+          drawCart();
+        });
+      });
+
       itemsWrap.querySelectorAll('[data-remove-pid]').forEach((btn) => {
         btn.addEventListener('click', () => {
           TSmart.store.posCart = TSmart.store.posCart.filter((i) => i.productId !== btn.dataset.removePid);
@@ -547,13 +570,17 @@
         });
       });
 
-      const grossItems = cart.reduce((sum, item) => {
+      const cartItemsTotal = cart.reduce((sum, item) => {
         const p = TSmart.store.products.find((x) => x.id === item.productId);
-        return sum + (p ? p.sellingPrice * item.qty : 0);
+        if (!p) return sum;
+        const unitPrice = item.customPrice !== undefined ? Number(item.customPrice) : Number(p.sellingPrice);
+        return sum + unitPrice * item.qty;
       }, 0);
+      const manualPrice = Math.max(0, Number(TSmart.store.posManualPrice) || 0);
+      const grossItems = Math.round((cartItemsTotal + manualPrice) * 100) / 100;
       const discountPct = Math.min(100, Math.max(0, Number(TSmart.store.posDiscount) || 0));
       const discountAmt = Math.round(grossItems * (discountPct / 100) * 100) / 100;
-      const afterDiscount = Math.max(0, grossItems - discountAmt);
+      const afterDiscount = Math.max(0, Math.round((grossItems - discountAmt) * 100) / 100);
       const taxRate = TSmart.store.shop.enableGst ? Number(TSmart.store.shop.taxRate) || 0 : 0;
       const taxInclusive = Boolean(TSmart.store.shop.taxInclusive);
 
@@ -575,6 +602,7 @@
       summaryWrap.innerHTML = `
         <div class="summary-row"><span>Subtotal</span><span class="tabular-nums">${formatMoney(subtotal)}</span></div>
         <div class="summary-row"><span>Discount (${discountPct}%)</span><span class="tabular-nums">-${formatMoney(discountAmt)}</span></div>
+        <div class="summary-row"><span>Total After Discount</span><span class="tabular-nums">${formatMoney(afterDiscount)}</span></div>
         <div class="summary-row"><span>${taxLabel}</span><span class="tabular-nums">${formatMoney(taxAmt)}</span></div>
         <div class="summary-row total"><span>Grand Total</span><span class="tabular-nums">${formatMoney(grandTotal)}</span></div>
       `;
@@ -584,9 +612,24 @@
       if (isSubmitting) return;
       const activeIds = new Set((TSmart.store.products || []).map((p) => p.id));
       TSmart.store.posCart = (TSmart.store.posCart || []).filter((item) => activeIds.has(item.productId));
-      if (TSmart.store.posCart.length === 0) {
+      const manualPrice = Math.max(0, Number(TSmart.store.posManualPrice) || 0);
+      const billItems = TSmart.store.posCart.map((item) => ({
+        productId: item.productId,
+        qty: item.qty,
+        ...(item.customPrice !== undefined ? { unitPrice: item.customPrice } : {})
+      }));
+      if (manualPrice > 0) {
+        billItems.push({
+          productId: null,
+          qty: 1,
+          unitPrice: manualPrice,
+          productName: 'Custom Item',
+          variantLabel: 'Manual Price'
+        });
+      }
+      if (billItems.length === 0) {
         drawCart();
-        TSmart.utils.showToast('Add at least one T-shirt to complete billing.');
+        TSmart.utils.showToast('Enter a product price or add a T-shirt to complete billing.');
         return;
       }
 
@@ -600,13 +643,15 @@
           customerId: TSmart.store.posCustomerId || null,
           discountPercent: TSmart.store.posDiscount,
           paymentMethod: TSmart.store.posPayment,
-          items: TSmart.store.posCart,
+          items: billItems,
           clientBillKey: TSmart.store.posClientBillKey
         });
 
         TSmart.store.posCart = [];
+        TSmart.store.posManualPrice = '';
         TSmart.store.posDiscount = Number(TSmart.store.shop.defaultDiscountPercent) || 0;
         TSmart.store.posClientBillKey = generateBillKey();
+        container.querySelector('#pos-manual-price-input').value = '';
         container.querySelector('#pos-discount-input').value = String(TSmart.store.posDiscount);
         drawProducts();
         drawCart();
@@ -692,6 +737,11 @@
       });
     });
 
+    container.querySelector('#pos-manual-price-input').addEventListener('input', (e) => {
+      TSmart.store.posManualPrice = e.target.value;
+      drawCart();
+    });
+
     container.querySelector('#pos-discount-input').addEventListener('input', (e) => {
       TSmart.store.posDiscount = Number(e.target.value) || 0;
       drawCart();
@@ -699,26 +749,33 @@
 
     container.querySelector('#pos-clear-cart').addEventListener('click', () => {
       TSmart.store.posCart = [];
+      TSmart.store.posManualPrice = '';
       TSmart.store.posClientBillKey = generateBillKey();
+      container.querySelector('#pos-manual-price-input').value = '';
       drawCart();
     });
 
     container.querySelector('#pos-hold-btn').addEventListener('click', () => {
-      if (TSmart.store.posCart.length === 0) {
+      const manualPrice = Math.max(0, Number(TSmart.store.posManualPrice) || 0);
+      if (TSmart.store.posCart.length === 0 && manualPrice <= 0) {
         TSmart.utils.showToast('Cart is empty.');
         return;
       }
       const customer = TSmart.store.customers.find((c) => c.id === TSmart.store.posCustomerId);
-      const subtotal = TSmart.store.posCart.reduce((sum, item) => {
-        const p = TSmart.store.products.find((x) => x.id === item.productId);
-        return sum + (p ? p.sellingPrice * item.qty : 0);
-      }, 0);
+      const subtotal =
+        TSmart.store.posCart.reduce((sum, item) => {
+          const p = TSmart.store.products.find((x) => x.id === item.productId);
+          if (!p) return sum;
+          const unitPrice = item.customPrice !== undefined ? Number(item.customPrice) : Number(p.sellingPrice);
+          return sum + unitPrice * item.qty;
+        }, 0) + manualPrice;
       const held = loadHeldBills();
       held.unshift({
         id: `hold-${Date.now()}`,
         customerId: TSmart.store.posCustomerId || '',
         customerName: customer?.name || 'Walk-in Customer',
         items: [...TSmart.store.posCart],
+        manualPrice,
         discount: TSmart.store.posDiscount,
         payment: TSmart.store.posPayment,
         estimatedTotal: subtotal,
@@ -726,8 +783,10 @@
       });
       saveHeldBills(held);
       TSmart.store.posCart = [];
+      TSmart.store.posManualPrice = '';
       TSmart.store.posDiscount = 0;
       TSmart.store.posClientBillKey = generateBillKey();
+      container.querySelector('#pos-manual-price-input').value = '';
       container.querySelector('#pos-discount-input').value = '0';
       drawCart();
       updateHeldBadge();

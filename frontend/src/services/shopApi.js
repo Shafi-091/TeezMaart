@@ -263,7 +263,13 @@
       customer_id: customerId || null,
       discount_percent: Number(discountPercent) || 0,
       payment_method: paymentMethod,
-      items: items.map((i) => ({ variant_id: i.productId, quantity: i.qty })),
+      items: items.map((i) => ({
+        variant_id: i.productId || null,
+        quantity: i.qty,
+        ...(i.unitPrice !== undefined ? { unit_price: Number(i.unitPrice) } : {}),
+        ...(i.productName ? { product_name: i.productName } : {}),
+        ...(i.variantLabel ? { variant_label: i.variantLabel } : {})
+      })),
       client_bill_key: clientBillKey || null
     });
     await syncAllShopData();
