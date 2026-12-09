@@ -147,7 +147,7 @@
             <p style="font-size:13px;color:var(--text-muted);margin-top:2px;">Search invoices by date, payment mode, or status, print receipts, and process returns.</p>
           </div>
           <div class="page-header-actions">
-            <a href="#/billing" class="btn btn-primary btn-sm">
+            <a href="/billing" class="btn btn-primary btn-sm">
               <i data-lucide="plus"></i>
               <span>New Bill</span>
             </a>

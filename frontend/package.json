@@ -4,8 +4,8 @@
   "private": true,
   "description": "T SMART — Minimal T-shirt shop billing, POS, inventory, and reports web frontend",
   "scripts": {
-    "dev": "serve . -l 4173",
-    "start": "serve . -l 4173",
+    "dev": "serve -s . -l 4173",
+    "start": "serve -s . -l 4173",
     "build": "node -e \"console.log('Zero-build static frontend: deploy root directory directly.')\""
   },
   "dependencies": {

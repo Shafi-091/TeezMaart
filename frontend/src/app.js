@@ -3,13 +3,31 @@
 
   const PUBLIC_ROUTES = ['login', 'forgot-password', 'reset-password', 'onboarding'];
 
-  function getRouteFromHash() {
-    const raw = (global.location.hash || '#/login').replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+  function getRouteFromPath() {
+    const raw = (global.location.pathname || '/').replace(/^\/+|\/+$/g, '').split('?')[0].trim().toLowerCase();
+    if (!raw) {
+      return TSmart.auth.isAuthenticated() ? (TSmart.auth.isOwner() ? 'dashboard' : 'billing') : 'login';
+    }
     return TSmart.pages[raw] ? raw : 'dashboard';
   }
 
+  function navigate(path, options) {
+    const target = path.startsWith('/') ? path : `/${path}`;
+    const current = global.location.pathname + global.location.search;
+    if (current !== target) {
+      if (options && options.replace) {
+        global.history.replaceState(null, '', target);
+      } else {
+        global.history.pushState(null, '', target);
+      }
+    }
+    renderActiveRoute();
+  }
+
+  TSmart.navigate = navigate;
+
   function renderActiveRoute() {
-    let route = getRouteFromHash();
+    let route = getRouteFromPath();
     const container = document.getElementById('page-content');
     if (!container) return;
 
@@ -23,8 +41,8 @@
       } else {
         route = 'login';
       }
-      if (global.location.hash !== `#/${route}`) {
-        global.location.hash = `#/${route}`;
+      if (global.location.pathname !== `/${route}`) {
+        navigate(`/${route}`, { replace: true });
         return;
       }
     }
@@ -32,7 +50,7 @@
     // Redirect authenticated users away from login/forgot-password
     if ((route === 'login' || route === 'forgot-password') && authed) {
       route = TSmart.auth.isOwner() ? 'dashboard' : 'billing';
-      global.location.hash = `#/${route}`;
+      navigate(`/${route}`, { replace: true });
       return;
     }
 
@@ -40,7 +58,7 @@
     if (!isPublic && !TSmart.auth.canAccessRoute(route)) {
       TSmart.utils.showToast('Owner access required for that section.');
       route = 'billing';
-      global.location.hash = '#/billing';
+      navigate('/billing', { replace: true });
       return;
     }
 
@@ -74,12 +92,25 @@
       }
     }
 
-    if (!global.location.hash) {
-      global.location.hash = TSmart.auth.isAuthenticated() ? '#/dashboard' : '#/login';
+    if (global.location.hash && global.location.hash.startsWith('#/')) {
+      global.history.replaceState(null, '', global.location.hash.slice(1));
+    } else if (global.location.pathname === '/' || !global.location.pathname) {
+      const initialRoute = TSmart.auth.isAuthenticated() ? (TSmart.auth.isOwner() ? '/dashboard' : '/billing') : '/login';
+      global.history.replaceState(null, '', initialRoute);
     }
 
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target.closest('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      if (link.origin === global.location.origin && link.pathname.startsWith('/')) {
+        e.preventDefault();
+        navigate(link.pathname + link.search);
+      }
+    });
+
     renderActiveRoute();
-    global.addEventListener('hashchange', renderActiveRoute);
+    global.addEventListener('popstate', renderActiveRoute);
   }
 
   if (document.readyState === 'loading') {

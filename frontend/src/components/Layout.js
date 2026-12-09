@@ -25,7 +25,7 @@
       const isActive = item.route === activeRoute;
       return `
         <a
-          href="#/${item.route}"
+          href="/${item.route}"
           class="nav-item ${isActive ? 'active' : ''}"
           data-route="${item.route}"
           title="${item.label}"
@@ -132,7 +132,7 @@
     menu.querySelectorAll('[data-profile-nav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         menu.hidden = true;
-        global.location.hash = `#/${btn.dataset.profileNav}`;
+        TSmart.navigate(`/${btn.dataset.profileNav}`);
       });
     });
 
@@ -142,7 +142,7 @@
         menu.hidden = true;
         await TSmart.auth.logout();
         TSmart.utils.showToast('Signed out.');
-        global.location.hash = '#/login';
+        TSmart.navigate('/login');
       });
     }
   }

@@ -53,7 +53,7 @@
               <option value="month" ${dateRange === 'month' ? 'selected' : ''}>This Month</option>
               <option value="all" ${dateRange === 'all' ? 'selected' : ''}>All Records</option>
             </select>
-            <a href="#/billing" class="btn btn-primary btn-sm">
+            <a href="/billing" class="btn btn-primary btn-sm">
               <i data-lucide="receipt"></i>
               <span>Open Billing / POS</span>
             </a>
@@ -105,7 +105,7 @@
                 <h3 class="card-title">Recent Sales</h3>
                 <p class="card-subtitle">Latest invoices for selected period</p>
               </div>
-              <a href="#/sales" class="btn btn-ghost btn-sm">View all</a>
+              <a href="/sales" class="btn btn-ghost btn-sm">View all</a>
             </div>
             <div id="dashboard-recent-sales"></div>
           </div>
@@ -116,7 +116,7 @@
                 <h3 class="card-title">Low-Stock Products</h3>
                 <p class="card-subtitle">Variants at or below alert threshold (${shop.lowStockThreshold} pcs default)</p>
               </div>
-              ${isOwner ? `<a href="#/stock" class="btn btn-ghost btn-sm">Restock</a>` : ''}
+              ${isOwner ? `<a href="/stock" class="btn btn-ghost btn-sm">Restock</a>` : ''}
             </div>
             <div class="card-body" style="display:flex;flex-direction:column;gap:9px;max-height:280px;overflow-y:auto;">
               ${
@@ -151,7 +151,7 @@
                 <h3 class="card-title">Recent Expenses</h3>
                 <p class="card-subtitle">Shop expenses recorded in selected period</p>
               </div>
-              <a href="#/expenses" class="btn btn-ghost btn-sm">Manage expenses</a>
+              <a href="/expenses" class="btn btn-ghost btn-sm">Manage expenses</a>
             </div>
             <div id="dashboard-recent-expenses"></div>
           </div>

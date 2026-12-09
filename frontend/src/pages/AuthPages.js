@@ -45,7 +45,7 @@
               <div id="auth-error-box" style="display:none;padding:10px 12px;border-radius:8px;background:var(--danger-soft);color:var(--danger);font-size:12.5px;font-weight:500;"></div>
               <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="width:100%;margin-top:4px;height:40px;font-weight:600;">Sign In to POS</button>
               <div style="text-align:center;margin-top:4px;">
-                <a href="#/forgot-password" style="font-size:12.5px;color:var(--primary);font-weight:500;">Forgot your password?</a>
+                <a href="/forgot-password" style="font-size:12.5px;color:var(--primary);font-weight:500;">Forgot your password?</a>
               </div>
             </form>
           `
@@ -101,7 +101,7 @@
             await TSmart.auth.login(fd.get('email'), fd.get('password'));
             await TSmart.api.syncAllShopData();
             TSmart.Layout.syncBrandAndProfile();
-            global.location.hash = TSmart.auth.isOwner() ? '#/dashboard' : '#/billing';
+            TSmart.navigate(TSmart.auth.isOwner() ? '/dashboard' : '/billing');
           } catch (err) {
             showError(err?.message || 'Sign in failed.');
           } finally {
@@ -129,7 +129,7 @@
             });
             await TSmart.api.syncAllShopData();
             TSmart.Layout.syncBrandAndProfile();
-            global.location.hash = '#/dashboard';
+            TSmart.navigate('/dashboard');
           } catch (err) {
             showError(err?.message || 'Could not create shop account.');
           } finally {
@@ -154,7 +154,7 @@
           <div id="forgot-msg" style="display:none;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:500;"></div>
           <button type="submit" class="btn btn-primary" style="width:100%;height:40px;font-weight:600;">Send Reset Request</button>
           <div style="text-align:center;">
-            <a href="#/login" style="font-size:12.5px;color:var(--primary);font-weight:500;">Back to Sign In</a>
+            <a href="/login" style="font-size:12.5px;color:var(--primary);font-weight:500;">Back to Sign In</a>
           </div>
         </form>
       `
@@ -202,12 +202,12 @@
       e.preventDefault();
       const pw = new FormData(form).get('password');
       try {
-        const hashParams = new URLSearchParams((global.location.hash.split('?')[1] || ''));
-        const token = hashParams.get('token') || '';
+        const searchParams = new URLSearchParams(global.location.search || (global.location.hash.split('?')[1] || ''));
+        const token = searchParams.get('token') || '';
         await TSmart.auth.updatePassword(pw, token);
         TSmart.utils.showToast('Password updated. Please sign in.');
         await TSmart.auth.logout();
-        global.location.hash = '#/login';
+        TSmart.navigate('/login');
       } catch (err) {
         msg.style.display = 'block';
         msg.style.background = 'var(--danger-soft)';
