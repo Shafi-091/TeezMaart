@@ -3,11 +3,7 @@
   const TOKEN_KEY = 'tsmart_auth_token';
 
   function getBaseUrl() {
-  const env = global.TSMART_ENV || {};
-
-  return String(
-    env.API_BASE_URL || 'https://teezmaart.onrender.com/api'
-  ).replace(/\/+$/, '');
+  return 'https://teezmaart.onrender.com/api';
 }
 
   function getToken() {
